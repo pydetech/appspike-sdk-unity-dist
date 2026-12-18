@@ -28,6 +28,7 @@ public class RemoteConfigSample : MonoBehaviour
     private AppSpikeRemoteConfig _remoteConfig;
     private SessionReadyListenerRegistration _sessionReadyRegistration;
     private bool _initialized;
+    private bool _initializing;
     private int _busyCount;
     private bool _premiumSignalSet;
     private string _status = "Set the Api Key field in the Inspector, then press Initialize.";
@@ -113,7 +114,9 @@ public class RemoteConfigSample : MonoBehaviour
                 : "API key: set in the Inspector.",
             _labelStyle);
 
-        GUI.enabled = !Busy && !_initialized;
+        // Enabled again after a failed initialize: a new call joins the attempt the SDK
+        // may be running, or tries once more after a rejected key.
+        GUI.enabled = !Busy && !_initializing && !AppSpikeSdk.IsSessionReady;
         if (GUILayout.Button("Initialize"))
         {
             RunGuarded(InitializeAsync);
@@ -352,6 +355,7 @@ public class RemoteConfigSample : MonoBehaviour
             .Put("session_count", 12L)
             .Build());
 
+        _initializing = true;
         var initialize = AppSpikeSdk.InitializeAsync(
             apiKey,
             new IAppSpikeModule[] { _remoteConfig });
@@ -370,6 +374,7 @@ public class RemoteConfigSample : MonoBehaviour
     private async void ShowInitializeResult(System.Threading.Tasks.Task<InitResult> initialize)
     {
         var result = await initialize;
+        _initializing = false;
         if (result.IsError)
         {
             // Offline, this is the first attempt's error; the SDK keeps retrying by itself
