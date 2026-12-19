@@ -29,8 +29,10 @@ namespace AppSpike.Samples
         private string apiKey = PlaceholderApiKey;
 
         private AppSpikeRemoteConfig _remoteConfig;
+        private SessionReadyListenerRegistration _sessionReadyRegistration;
         private bool _initialized;
-        private bool _busy;
+        private bool _initializing;
+        private int _busyCount;
         private bool _premiumSignalSet;
         private string _status = "Set the Api Key field in the Inspector, then press Initialize.";
         private string _signalKey = "tier";
@@ -45,6 +47,38 @@ namespace AppSpike.Samples
         private void Awake()
         {
             _remoteConfig = AppSpikeRemoteConfig.DefaultInstance;
+
+            // Registered before initialize, so it never misses the session. It runs once, on
+            // the main thread, when an attempt gets a session: the first one, or a retry the
+            // SDK makes by itself after an offline start. That is when a fetch can reach the
+            // server.
+            _sessionReadyRegistration = AppSpikeSdk.AddOnSessionReadyListener(OnSessionReady);
+        }
+
+        private void OnDestroy()
+        {
+            _sessionReadyRegistration?.Remove();
+        }
+
+        /// <summary>
+        /// The session line, read from <see cref="AppSpikeSdk.IsSessionReady"/>.
+        /// </summary>
+        private static string SessionLine =>
+            AppSpikeSdk.IsSessionReady ? "Session ready" : "No session yet";
+
+        private bool Busy => _busyCount > 0;
+
+        private void OnSessionReady()
+        {
+            // Fetch what the launch could not fetch while offline. FetchAndActivateAsync
+            // keeps the minimum fetch interval, as a shipping game should. The panel redraws
+            // every frame, so All Key/Values and the fetch info show the result as soon as it
+            // lands.
+            RunGuarded(async () =>
+            {
+                var changed = await _remoteConfig.FetchAndActivateAsync();
+                _status = "Session ready: FetchAndActivate finished, values changed: " + changed;
+            });
         }
 
         private void OnGUI()
@@ -86,13 +120,15 @@ namespace AppSpike.Samples
                     : "API key: set in the Inspector.",
                 _labelStyle);
 
-            GUI.enabled = !_busy && !_initialized;
+            // Enabled again after a failed initialize: a new call joins the attempt the SDK
+            // may be running, or tries once more after a rejected key.
+            GUI.enabled = !Busy && !_initializing && !AppSpikeSdk.IsSessionReady;
             if (GUILayout.Button("Initialize"))
             {
                 RunGuarded(InitializeAsync);
             }
 
-            GUI.enabled = !_busy && _initialized;
+            GUI.enabled = !Busy && _initialized;
             if (GUILayout.Button("Fetch & Activate"))
             {
                 RunGuarded(() => FetchAndActivateAsync(bypassCache: false));
@@ -101,12 +137,12 @@ namespace AppSpike.Samples
             {
                 RunGuarded(() => FetchAndActivateAsync(bypassCache: true));
             }
-            GUI.enabled = !_busy;
+            GUI.enabled = !Busy;
             if (GUILayout.Button("Reset"))
             {
                 RunGuarded(ResetAsync);
             }
-            GUI.enabled = !_busy && _initialized;
+            GUI.enabled = !Busy && _initialized;
             if (GUILayout.Button("Show All Values"))
             {
                 _showAllValues = true;
@@ -115,6 +151,7 @@ namespace AppSpike.Samples
 
             GUILayout.Space(10);
             GUILayout.Label(_status, _labelStyle);
+            GUILayout.Label(SessionLine, _labelStyle);
 
             if (_initialized)
             {
@@ -161,7 +198,6 @@ namespace AppSpike.Samples
                 {
                     GUILayout.Label("throttled until: " + info.ThrottledEndTime + " UTC", _labelStyle);
                 }
-                GUILayout.Label("AppSpikeSdk.IsInitialized = " + AppSpikeSdk.IsInitialized, _labelStyle);
             }
             GUILayout.EndScrollView();
         }
@@ -179,7 +215,7 @@ namespace AppSpike.Samples
                 "s, fetch timeout " + settings.FetchTimeoutInMilliseconds / 1000 + "s",
                 _labelStyle);
 
-            GUI.enabled = !_busy;
+            GUI.enabled = !Busy;
 
             // A zero minimum fetch interval makes every FetchAsync hit the network instead of
             // serving the cached template — the usual development setting, and the way a new
@@ -214,7 +250,7 @@ namespace AppSpike.Samples
             GUILayout.Label("Signal value", _labelStyle);
             _signalValue = GUILayout.TextField(_signalValue);
 
-            GUI.enabled = !_busy && _signalKey.Length > 0;
+            GUI.enabled = !Busy && _signalKey.Length > 0;
             if (GUILayout.Button("Set Signal"))
             {
                 RunGuarded(() => ApplySignalAsync(_signalKey, _signalValue));
@@ -225,7 +261,7 @@ namespace AppSpike.Samples
             }
 
             // Convenience preset on top of the free-form entry above.
-            GUI.enabled = !_busy;
+            GUI.enabled = !Busy;
             if (GUILayout.Button(_premiumSignalSet ? "Clear \"premium\" Signal" : "Set \"premium\" Signal"))
             {
                 RunGuarded(TogglePremiumSignalAsync);
@@ -285,7 +321,7 @@ namespace AppSpike.Samples
 
         private async void RunGuarded(Func<System.Threading.Tasks.Task> action)
         {
-            _busy = true;
+            _busyCount++;
             try
             {
                 await action();
@@ -300,7 +336,7 @@ namespace AppSpike.Samples
             }
             finally
             {
-                _busy = false;
+                _busyCount--;
             }
         }
 
@@ -335,22 +371,36 @@ namespace AppSpike.Samples
                 .Put("session_count", 12L)
                 .Build());
 
-            var initResult = await AppSpikeSdk.InitializeAsync(
+            _initializing = true;
+            var initialize = AppSpikeSdk.InitializeAsync(
                 apiKey,
                 new IAppSpikeModule[] { _remoteConfig });
+
+            // Resolves once the stored config has loaded, never waiting for the server: the
+            // panel shows the values the last launch activated, or the defaults, at once,
+            // also when the device is offline. It hands back the same metadata as Info.
+            var info = await _remoteConfig.EnsureInitializedAsync();
+            _initialized = true;
+            _status = "Stored config loaded (last fetch: " + info.LastFetchStatus +
+                "). Initializing…";
+
+            // The panel is usable from here on; the initialize answer updates the status
+            // when it comes, which takes up to 30 s when the server cannot be reached.
+            ShowInitializeResult(initialize);
+        }
+
+        private async void ShowInitializeResult(System.Threading.Tasks.Task<InitResult> initialize)
+        {
+            var initResult = await initialize;
+            _initializing = false;
             if (initResult.IsError)
             {
+                // Offline, this is the first attempt's error; the SDK keeps retrying by
+                // itself and the session-ready listener fetches once a retry gets a session.
                 _status = "AppSpike initialize failed: " + ((InitResult.Error)initResult).Message;
                 return;
             }
-
-            // Resolves once the module has its session and cached values are loaded,
-            // handing back the same metadata as the Info property.
-            var info = await _remoteConfig.EnsureInitializedAsync();
-
-            _initialized = true;
-            _status = "Initialized (last fetch: " + info.LastFetchStatus +
-                "). Fetch to load the published template.";
+            _status = "Initialized. Fetch to load the published template.";
         }
 
         /// <summary>
