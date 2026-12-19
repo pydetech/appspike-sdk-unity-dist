@@ -29,8 +29,8 @@ explicitly, first):
 ```json
 {
   "dependencies": {
-    "dev.appspike.sdk-core": "https://github.com/pydetech/appspike-sdk-unity-dist.git?path=dev.appspike.sdk-core#1.4.5",
-    "dev.appspike.remote-config": "https://github.com/pydetech/appspike-sdk-unity-dist.git?path=dev.appspike.remote-config#1.4.5",
+    "dev.appspike.sdk-core": "https://github.com/pydetech/appspike-sdk-unity-dist.git?path=dev.appspike.sdk-core#1.5.0",
+    "dev.appspike.remote-config": "https://github.com/pydetech/appspike-sdk-unity-dist.git?path=dev.appspike.remote-config#1.5.0",
     "com.unity.nuget.newtonsoft-json": "3.2.1"
   }
 }
@@ -210,8 +210,8 @@ exists on the AppSpike side before any project change.
 "com.google.firebase.remote-config": "…",
 
 // Add
-"dev.appspike.sdk-core": "https://github.com/pydetech/appspike-sdk-unity-dist.git?path=dev.appspike.sdk-core#1.4.5",
-"dev.appspike.remote-config": "https://github.com/pydetech/appspike-sdk-unity-dist.git?path=dev.appspike.remote-config#1.4.5",
+"dev.appspike.sdk-core": "https://github.com/pydetech/appspike-sdk-unity-dist.git?path=dev.appspike.sdk-core#1.5.0",
+"dev.appspike.remote-config": "https://github.com/pydetech/appspike-sdk-unity-dist.git?path=dev.appspike.remote-config#1.5.0",
 "com.unity.nuget.newtonsoft-json": "3.2.1"
 ```
 
@@ -386,8 +386,8 @@ Paste this into your AI coding assistant to migrate an existing project:
 Migrate this Unity project from Firebase Remote Config to AppSpike Remote Config.
 
 1. In Packages/manifest.json remove com.google.firebase.remote-config and add:
-   "dev.appspike.sdk-core": "https://github.com/pydetech/appspike-sdk-unity-dist.git?path=dev.appspike.sdk-core#1.4.5",
-   "dev.appspike.remote-config": "https://github.com/pydetech/appspike-sdk-unity-dist.git?path=dev.appspike.remote-config#1.4.5",
+   "dev.appspike.sdk-core": "https://github.com/pydetech/appspike-sdk-unity-dist.git?path=dev.appspike.sdk-core#1.5.0",
+   "dev.appspike.remote-config": "https://github.com/pydetech/appspike-sdk-unity-dist.git?path=dev.appspike.remote-config#1.5.0",
    "com.unity.nuget.newtonsoft-json": "3.2.1"
 2. Replace `using Firebase.RemoteConfig;` with `using AppSpike.RemoteConfig;` and add
    `using AppSpike;` where initialization happens.

@@ -1,6 +1,6 @@
 {
   "name": "dev.appspike.sdk-core",
-  "version": "1.4.5",
+  "version": "1.5.0",
   "displayName": "AppSpike SDK Core",
   "description": "Core session, authentication, and device services shared by all AppSpike SDK modules. Required by dev.appspike.remote-config.",
   "unity": "2021.3",
@@ -17,6 +17,7 @@
   },
   "dependencies": {
     "com.unity.nuget.newtonsoft-json": "3.2.1",
-    "com.unity.modules.unitywebrequest": "1.0.0"
+    "com.unity.modules.unitywebrequest": "1.0.0",
+    "com.unity.modules.androidjni": "1.0.0"
   }
 }
