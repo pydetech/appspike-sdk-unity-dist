@@ -408,6 +408,21 @@ Migrate this Unity project from Firebase Remote Config to AppSpike Remote Config
 Do not change any parameter keys or default values.
 ```
 
+## Privacy
+
+The SDK sends AppSpike only what it needs to deliver your config:
+
+- a device ID that AppSpike generates for this install of your app, and the install's sign-in;
+- at initialize, your app, its version, the OS version, the device model, the locale and the SDK version.
+
+It reads no advertising ID, vendor ID or hardware ID. Custom signals stay on the device, and the country that country conditions use is worked out from the request's IP address for one answer and never stored.
+
+The SDK needs no consent from your app's users and does not track them: the device ID is used only to deliver your config, is never linked across apps or organizations and is never shared. If your app runs its own consent flow, keep it; the SDK adds none.
+
+The `dev.appspike.sdk-core` package carries an Apple privacy manifest (`Runtime/Plugins/iOS/PrivacyInfo.xcprivacy`) that declares this. Unity 2021.3.35, 2022.3.18, 2023.2.7, Unity 6 and later editors add it to the Xcode project they build. On an older editor, add the file's items under `NSPrivacyCollectedDataTypes` and `NSPrivacyAccessedAPITypes` to your app's own privacy manifest in Xcode.
+
+For what to answer in the App Store's App Privacy details and Google Play's Data safety form, see [Privacy: what to declare](https://appspike.dev/docs/privacy).
+
 ## Requirements
 
 - Unity 2021.3 LTS or newer (2022.3 recommended)
