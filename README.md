@@ -45,7 +45,9 @@ Never used Unity beyond opening it? Follow all six steps. They end with values f
 own config template on screen.
 
 **1. Register your app.** Create your app at [console.appspike.dev](https://console.appspike.dev)
-and copy its `pk_live_…` API key.
+and copy its `pk_live_…` API key. A WebGL build uses the API key of a web app (**Add App**, then
+**Web**, in the same project), so its conditions and settings stay apart from the Android and iOS
+builds', which keep their own app's key.
 
 **2. Install the packages.** Add the two git URLs from [Installation](#installation) above,
 `dev.appspike.sdk-core` first.
