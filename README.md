@@ -352,6 +352,11 @@ remoteConfig.OnConfigUpdateListener += (sender, args) =>
     Debug.Log("changed: " + string.Join(", ", args.UpdatedKeys));
 ```
 
+Firebase's update listener fetches new values by itself. AppSpike's does not: it runs when
+your app activates values it has fetched. Make sure your app calls `FetchAndActivateAsync()`
+when it starts. Take `ActivateAsync()` calls out of the listener and keep the rest of its
+code.
+
 ### API mapping reference
 
 The public API is intentionally identical, so a migration is mostly renames:
