@@ -368,7 +368,7 @@ The public API is intentionally identical, so a migration is mostly renames:
 | Settings | `ConfigSettings` struct | identical |
 | Info | `Info` (`ConfigInfo`) | identical |
 | Signals | `SetCustomSignalsAsync(dict)` (Firebase Unity 13.16.0+) | identical, plus a `CustomSignals.Builder` |
-| Updates | `OnConfigUpdateListener` event | identical |
+| Updates | `OnConfigUpdateListener` event | identical. It runs when your app activates new values, which arrive at the next fetch |
 | Errors | `FirebaseException` | `RemoteConfigFetchException` / `RemoteConfigThrottledException` |
 
 Behavioral differences worth knowing:
