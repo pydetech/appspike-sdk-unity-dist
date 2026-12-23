@@ -399,12 +399,17 @@ Migrate this Unity project from Firebase Remote Config to AppSpike Remote Config
 4. Replace FirebaseRemoteConfig.DefaultInstance with AppSpikeRemoteConfig.DefaultInstance.
    FetchAsync, ActivateAsync, FetchAndActivateAsync, SetDefaultsAsync,
    SetConfigSettingsAsync, SetCustomSignalsAsync, GetValue, Keys, AllValues,
-   GetKeysByPrefix, Info, and the OnConfigUpdateListener event keep their exact names and
-   signatures, as do the ConfigSettings fields MinimumFetchIntervalInMilliseconds and
-   FetchTimeoutInMilliseconds.
+   GetKeysByPrefix, and Info keep their exact names and signatures, as do the
+   ConfigSettings fields MinimumFetchIntervalInMilliseconds and
+   FetchTimeoutInMilliseconds. The OnConfigUpdateListener event keeps its name and
+   signature too, and rule 7 says what to change in its handlers.
 5. Replace catch blocks on FirebaseException around fetch calls with
    RemoteConfigFetchException (and RemoteConfigThrottledException for throttling).
 6. Drop the External Dependency Manager entries that served Firebase Remote Config.
+7. Firebase's update listener fetches new values by itself. AppSpike's does not: it runs
+   when the app activates values it has fetched. Make sure the app calls
+   FetchAndActivateAsync() when it starts, and add the call where it is missing. Take
+   ActivateAsync calls out of the listener and keep the rest of its code.
 Do not change any parameter keys or default values.
 ```
 
