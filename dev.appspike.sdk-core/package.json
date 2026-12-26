@@ -1,6 +1,6 @@
 {
   "name": "dev.appspike.sdk-core",
-  "version": "1.5.0",
+  "version": "1.5.1",
   "displayName": "AppSpike SDK Core",
   "description": "Core session, authentication, and device services shared by all AppSpike SDK modules. Required by dev.appspike.remote-config.",
   "unity": "2021.3",

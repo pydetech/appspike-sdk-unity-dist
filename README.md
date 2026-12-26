@@ -29,8 +29,8 @@ explicitly, first):
 ```json
 {
   "dependencies": {
-    "dev.appspike.sdk-core": "https://github.com/pydetech/appspike-sdk-unity-dist.git?path=dev.appspike.sdk-core#1.5.0",
-    "dev.appspike.remote-config": "https://github.com/pydetech/appspike-sdk-unity-dist.git?path=dev.appspike.remote-config#1.5.0",
+    "dev.appspike.sdk-core": "https://github.com/pydetech/appspike-sdk-unity-dist.git?path=dev.appspike.sdk-core#1.5.1",
+    "dev.appspike.remote-config": "https://github.com/pydetech/appspike-sdk-unity-dist.git?path=dev.appspike.remote-config#1.5.1",
     "com.unity.nuget.newtonsoft-json": "3.2.1"
   }
 }
@@ -181,7 +181,7 @@ var info = remoteConfig.Info;   // FetchTime, LastFetchStatus, LastFetchFailureR
 | Percent rollouts | ✅ | ✅ Groups stay stable across fetches |
 | Custom signals | Uploaded with every fetch | Never leave the device |
 | Price at scale | 100K fetches/day free, then $0.06 per 10K | Free, no fetch metering |
-| Config import | ❌ No import path from other providers | ✅ One-click import from Firebase |
+| Config import | ❌ No import path from other providers | ✅ Import from a Firebase file |
 | Version history & rollback | ✅ | ✅ |
 | Real-time config updates | ✅ Real-time Remote Config | ✅ (push setup required) |
 | A/B testing | ✅ Firebase A/B Testing | ✅ Via percentage conditions |
@@ -212,8 +212,8 @@ exists on the AppSpike side before any project change.
 "com.google.firebase.remote-config": "…",
 
 // Add
-"dev.appspike.sdk-core": "https://github.com/pydetech/appspike-sdk-unity-dist.git?path=dev.appspike.sdk-core#1.5.0",
-"dev.appspike.remote-config": "https://github.com/pydetech/appspike-sdk-unity-dist.git?path=dev.appspike.remote-config#1.5.0",
+"dev.appspike.sdk-core": "https://github.com/pydetech/appspike-sdk-unity-dist.git?path=dev.appspike.sdk-core#1.5.1",
+"dev.appspike.remote-config": "https://github.com/pydetech/appspike-sdk-unity-dist.git?path=dev.appspike.remote-config#1.5.1",
 "com.unity.nuget.newtonsoft-json": "3.2.1"
 ```
 
@@ -352,6 +352,11 @@ remoteConfig.OnConfigUpdateListener += (sender, args) =>
     Debug.Log("changed: " + string.Join(", ", args.UpdatedKeys));
 ```
 
+Firebase's update listener fetches new values by itself. AppSpike's does not: it runs when
+your app activates values it has fetched. Make sure your app calls `FetchAndActivateAsync()`
+when it starts. Take `ActivateAsync()` calls out of the listener and keep the rest of its
+code.
+
 ### API mapping reference
 
 The public API is intentionally identical, so a migration is mostly renames:
@@ -368,7 +373,7 @@ The public API is intentionally identical, so a migration is mostly renames:
 | Settings | `ConfigSettings` struct | identical |
 | Info | `Info` (`ConfigInfo`) | identical |
 | Signals | `SetCustomSignalsAsync(dict)` (Firebase Unity 13.16.0+) | identical, plus a `CustomSignals.Builder` |
-| Updates | `OnConfigUpdateListener` event | identical |
+| Updates | `OnConfigUpdateListener` event | identical. It runs when your app activates new values, which arrive at the next fetch |
 | Errors | `FirebaseException` | `RemoteConfigFetchException` / `RemoteConfigThrottledException` |
 
 Behavioral differences worth knowing:
@@ -388,8 +393,8 @@ Paste this into your AI coding assistant to migrate an existing project:
 Migrate this Unity project from Firebase Remote Config to AppSpike Remote Config.
 
 1. In Packages/manifest.json remove com.google.firebase.remote-config and add:
-   "dev.appspike.sdk-core": "https://github.com/pydetech/appspike-sdk-unity-dist.git?path=dev.appspike.sdk-core#1.5.0",
-   "dev.appspike.remote-config": "https://github.com/pydetech/appspike-sdk-unity-dist.git?path=dev.appspike.remote-config#1.5.0",
+   "dev.appspike.sdk-core": "https://github.com/pydetech/appspike-sdk-unity-dist.git?path=dev.appspike.sdk-core#1.5.1",
+   "dev.appspike.remote-config": "https://github.com/pydetech/appspike-sdk-unity-dist.git?path=dev.appspike.remote-config#1.5.1",
    "com.unity.nuget.newtonsoft-json": "3.2.1"
 2. Replace `using Firebase.RemoteConfig;` with `using AppSpike.RemoteConfig;` and add
    `using AppSpike;` where initialization happens.
@@ -399,14 +404,34 @@ Migrate this Unity project from Firebase Remote Config to AppSpike Remote Config
 4. Replace FirebaseRemoteConfig.DefaultInstance with AppSpikeRemoteConfig.DefaultInstance.
    FetchAsync, ActivateAsync, FetchAndActivateAsync, SetDefaultsAsync,
    SetConfigSettingsAsync, SetCustomSignalsAsync, GetValue, Keys, AllValues,
-   GetKeysByPrefix, Info, and the OnConfigUpdateListener event keep their exact names and
-   signatures, as do the ConfigSettings fields MinimumFetchIntervalInMilliseconds and
-   FetchTimeoutInMilliseconds.
+   GetKeysByPrefix, and Info keep their exact names and signatures, as do the
+   ConfigSettings fields MinimumFetchIntervalInMilliseconds and
+   FetchTimeoutInMilliseconds. The OnConfigUpdateListener event keeps its name and
+   signature too, and rule 7 says what to change in its handlers.
 5. Replace catch blocks on FirebaseException around fetch calls with
    RemoteConfigFetchException (and RemoteConfigThrottledException for throttling).
 6. Drop the External Dependency Manager entries that served Firebase Remote Config.
+7. Firebase's update listener fetches new values by itself. AppSpike's does not: it runs
+   when the app activates values it has fetched. Make sure the app calls
+   FetchAndActivateAsync() when it starts, and add the call where it is missing. Take
+   ActivateAsync calls out of the listener and keep the rest of its code.
 Do not change any parameter keys or default values.
 ```
+
+## Privacy
+
+The SDK sends AppSpike only what it needs to deliver your config:
+
+- The AppSpike ID, which AppSpike generates for this install of your app, and the install's access tokens.
+- At initialize, your app, its version, the OS version, the device model, the locale and the SDK version.
+
+It reads no advertising ID, vendor ID or hardware ID. Custom signals stay on the device, and the country that country conditions use is worked out from the request's IP address for one answer and never stored by AppSpike.
+
+The SDK does not track your app's users, and it does not ask them for consent. It stores the AppSpike ID on the device. You decide whether the law requires consent before the SDK starts. If it does, get it first.
+
+The `dev.appspike.sdk-core` package carries an Apple privacy manifest (`Runtime/Plugins/iOS/PrivacyInfo.xcprivacy`) that declares the data the SDK collects and that it does not track. Unity 2021.3.35, 2022.3.18, 2023.2.7, Unity 6 and later editors add it to the Xcode project they build. On an older editor, add the file's items under `NSPrivacyCollectedDataTypes` and `NSPrivacyAccessedAPITypes` to your app's own privacy manifest in Xcode.
+
+For the data the AppSpike SDKs process, see [Privacy: what the SDKs process](https://appspike.dev/docs/privacy). You are responsible for your app's store declarations.
 
 ## Requirements
 

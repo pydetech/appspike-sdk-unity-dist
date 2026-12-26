@@ -1,6 +1,6 @@
 {
   "name": "dev.appspike.remote-config",
-  "version": "1.5.0",
+  "version": "1.5.1",
   "displayName": "AppSpike Remote Config",
   "description": "AppSpike Remote Config for Unity \u2014 a Firebase Remote Config compatible API: fetch, activate, in-app defaults, conditional targeting, percent rollouts, and custom signals, evaluated on-device.",
   "unity": "2021.3",
@@ -17,7 +17,7 @@
     "url": "https://appspike.dev"
   },
   "dependencies": {
-    "dev.appspike.sdk-core": "1.5.0",
+    "dev.appspike.sdk-core": "1.5.1",
     "com.unity.nuget.newtonsoft-json": "3.2.1"
   },
   "samples": [
